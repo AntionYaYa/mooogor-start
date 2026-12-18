@@ -1,6 +1,8 @@
 <script lang="ts">
   import Search from "@/lib/Search.svelte";
   import Settings from "@/lib/Settings.svelte";
+  import WebPreview from "@/lib/WebPreview.svelte";
+  import { parseWebPreviewUrl, type WebPreviewSource } from "@/lib/browser/webPreview";
   import Button from "@/lib/components/Button.svelte";
   import G from "@/lib/components/G.svelte";
   import T from "@/lib/components/T.svelte";
@@ -65,6 +67,9 @@
   let { startupSettings = null }: { startupSettings?: UserSettings | null } = $props();
   let initialSettings = untrack(() => startupSettings);
   let showSetting = $state(false);
+  const canOpenWebPreview = !import.meta.env.FIREFOX &&
+    typeof browser.declarativeNetRequest?.updateSessionRules === "function" && Boolean(browser.webNavigation);
+  let webPreview: WebPreview | undefined = $state();
   let allPinneds: WebSite[] = $state([]);
   let webSiteFolders: WebSiteFolder[] = $state([]);
   let currentCommonFolder: WebSiteFolder | undefined = $state();
@@ -154,6 +159,7 @@
       a.defaultBookmarkFolderId === b.defaultBookmarkFolderId &&
       a.lastBookmarkFolderId === b.lastBookmarkFolderId &&
       a.newTabOpen === b.newTabOpen &&
+      a.webPreview === b.webPreview &&
       a.searchBookmarks === b.searchBookmarks &&
       a.searchHistory === b.searchHistory &&
       a.recordSearchKeywords === b.recordSearchKeywords &&
@@ -165,6 +171,28 @@
       a.theme === b.theme &&
       JSON.stringify(a.background) === JSON.stringify(b.background)
     );
+  }
+
+  function openWebPreview(url: string, source?: WebPreviewSource): boolean {
+    if (!userSettings.webPreview || !webPreview) return false;
+    const target = parseWebPreviewUrl(url);
+    if (!target) return false;
+    webPreview.open(target, source);
+    return true;
+  }
+
+  function handlePreviewLink(event: MouseEvent) {
+    if (!userSettings.webPreview || event.defaultPrevented || event.button !== 0 ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const link = event.target instanceof Element
+      ? event.target.closest<HTMLAnchorElement>("a[data-web-preview][href]") : null;
+    if (!link) return;
+    const bookmarkId = link.dataset.previewBookmarkId;
+    const websiteId = Number(link.dataset.previewWebsiteId);
+    const source: WebPreviewSource | undefined = bookmarkId
+      ? { type: "bookmark", id: bookmarkId }
+      : Number.isSafeInteger(websiteId) && websiteId > 0 ? { type: "website", id: websiteId } : undefined;
+    if (openWebPreview(link.href, source)) event.preventDefault();
   }
 
   async function rememberLastOpenTab(tab: TabItem) {
@@ -907,6 +935,8 @@
   <title>{t("nt_title")}</title>
 </svelte:head>
 
+<svelte:window onclick={handlePreviewLink} />
+
 <main>
     <Settings
       {showSetting}
@@ -915,6 +945,7 @@
       {activeBackground}
       dataSyncEnabled={dataSyncState.enabled}
       {currentTabPinned}
+      webPreviewAvailable={canOpenWebPreview}
       onchangeUserSettings={handleUserSettingsChange}
       onchangeBackground={handleBackgroundConfigurationChange}
       onclickAbout={() => (showAbout = true)}
@@ -939,6 +970,10 @@
       />
     </Settings>
 </main>
+
+{#if canOpenWebPreview && userSettings.webPreview}
+  <WebPreview bind:this={webPreview} newTabOpen={effectiveNewTabOpen} />
+{/if}
 
 {#snippet pageLayout(compactSearch: Snippet, mainSearch: Snippet)}
   {@render headBar(compactSearch)}

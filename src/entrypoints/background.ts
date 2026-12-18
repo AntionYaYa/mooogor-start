@@ -39,6 +39,7 @@ import {
   registerDataSyncListener,
 } from "../lib/sync/dataSync";
 import { persistLocalStorageHealthUpdate } from "../lib/storage/localStorageHealth";
+import { clearWebPreviewTabRules } from "../lib/browser/webPreview";
 
 type RelatedSearchEngine = Pick<
   Engine,
@@ -111,6 +112,11 @@ function prepareConfiguration(
 }
 
 export default defineBackground(() => {
+  if (!import.meta.env.FIREFOX && typeof browser.declarativeNetRequest?.updateSessionRules === "function") {
+    browser.tabs.onRemoved.addListener((tabId) => {
+      void clearWebPreviewTabRules(tabId).catch(console.warn);
+    });
+  }
   registerDataSyncListener();
   browser.runtime.onInstalled.addListener((details) => {
     const isFreshInstall = details.reason === "install";

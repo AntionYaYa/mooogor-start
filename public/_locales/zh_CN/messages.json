@@ -719,5 +719,83 @@
   },
   "nt_rating_action": {
     "message": "给好评"
+  },
+  "nt_web_preview_open": {
+    "message": "打开网页预览"
+  },
+  "nt_web_preview_open_current_tab": {
+    "message": "当前标签页打开"
+  },
+  "nt_web_preview_close": {
+    "message": "关闭预览"
+  },
+  "nt_web_preview_loading": {
+    "message": "加载中"
+  },
+  "nt_web_preview_unavailable": {
+    "message": "当前浏览器标签页无法使用网页预览。"
+  },
+  "nt_web_preview_permission": {
+    "message": "未获得此网站的访问权限。"
+  },
+  "nt_web_preview_rules_failed": {
+    "message": "Chrome 未能应用预览规则。"
+  },
+  "nt_web_preview_timeout": {
+    "message": "网页加载超时。"
+  },
+  "nt_web_preview_blocked": {
+    "message": "Chrome 拒绝在弹层中嵌入此网页。"
+  },
+  "nt_web_preview_failed_title": {
+    "message": "无法预览网页"
+  },
+  "nt_web_preview_failed": {
+    "message": "网页加载失败。"
+  },
+  "nt_settings_web_preview": {
+    "message": "预览网页功能"
+  },
+  "nt_web_preview_request_access": {
+    "message": "此网站禁止嵌入。允许访问此网站后可再试一次。"
+  },
+  "nt_web_preview_grant_retry": {
+    "message": "授权并重试"
+  },
+  "nt_web_preview_open_failed": {
+    "message": "浏览器未能打开网页。"
+  },
+  "nt_web_preview_copied": {
+    "message": "链接已复制"
+  },
+  "nt_web_preview_copy_failed": {
+    "message": "复制链接失败。"
+  },
+  "nt_web_preview_incognito_failed": {
+    "message": "Chrome 未能打开隐身窗口。"
+  },
+  "nt_web_preview_update_bookmark": {
+    "message": "更新当前书签"
+  },
+  "nt_web_preview_bookmark_updated": {
+    "message": "书签已更新"
+  },
+  "nt_web_preview_bookmark_failed": {
+    "message": "更新书签失败。"
+  },
+  "nt_web_preview_confirm_update_bookmark": {
+    "message": "将当前书签更新到以下网址？"
+  },
+  "nt_web_preview_update_website": {
+    "message": "更新常用网址"
+  },
+  "nt_web_preview_website_updated": {
+    "message": "常用网址已更新"
+  },
+  "nt_web_preview_website_failed": {
+    "message": "更新常用网址失败。"
+  },
+  "nt_web_preview_confirm_update_website": {
+    "message": "将这条常用网址更新到以下地址？"
   }
 }

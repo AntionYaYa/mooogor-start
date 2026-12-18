@@ -709,6 +709,8 @@
               <a
                 class="tile_link"
                 href={pinned.url}
+                data-web-preview
+                data-preview-website-id={readOnly ? undefined : pinned.id}
                 target={newTabOpen ? "_blank" : "_self"}
                 rel={newTabOpen ? "noreferrer" : undefined}
                 onpointerdown={tiltCard}
@@ -787,6 +789,7 @@
             <div class="item" class:list_item={list}>
               <a
                 href={site.url}
+                data-web-preview
                 target={newTabOpen ? "_blank" : "_self"}
                 rel={newTabOpen ? "noreferrer" : undefined}
                 class:list_link={list}

@@ -594,6 +594,7 @@
     class="item"
     class:selected={multiSelectMode && !!history.url && selectedUrls.has(history.url)}
     href={history.url}
+    data-web-preview
     target={newTabOpen ? "_blank" : "_self"}
     rel={newTabOpen ? "noreferrer" : undefined}
     onclick={multiSelectMode ? (e) => handleItemClick(e, history) : undefined}

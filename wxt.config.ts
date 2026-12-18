@@ -9,7 +9,7 @@ const { version } = JSON.parse(
 export default defineConfig({
   srcDir: 'src',
   modules: ['@wxt-dev/module-svelte'],
-  manifest: {
+  manifest: ({ browser, manifestVersion }) => ({
     name: '__MSG_extName__',
     description: '__MSG_extDescription__',
     default_locale: 'en',
@@ -26,8 +26,11 @@ export default defineConfig({
       "activeTab",
       "favicon",
       "storage",
+      ...(browser !== 'firefox' && manifestVersion === 3
+        ? ['declarativeNetRequestWithHostAccess', 'webNavigation'] as const
+        : []),
     ],
-  },
+  }),
   vite: () => ({
     esbuild: {
       // 1. 强制将打包产物中所有的特殊符号、CSS 内联字符、Svelte混淆标志全部转义为 \uXXXX 格式。

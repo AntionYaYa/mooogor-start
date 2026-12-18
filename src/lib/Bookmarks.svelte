@@ -28,6 +28,7 @@
     createBookmark,
     deleteBookmark,
     moveBookmark,
+    notifyBookmarksUpdated,
     updateBookmark,
   } from "@/lib/browser/bookmarks";
   import { addToPinneds } from "@/lib/utils/pinneds";
@@ -277,11 +278,6 @@
     await tick();
     const row = pageEl?.querySelector<HTMLElement>(`[data-bookmark-id="${items[next].id}"]`);
     row?.querySelector<HTMLElement>("a,button,[tabindex='0']")?.focus({ preventScroll: true });
-  }
-
-  function notifyBookmarksUpdated() {
-    if (typeof window === "undefined") return;
-    window.dispatchEvent(new CustomEvent("bookmarks-updated"));
   }
 
   function requestConfirm(
@@ -1324,6 +1320,8 @@
       {#if bkmk.url}
         <a
           href={bkmk.url}
+          data-web-preview
+          data-preview-bookmark-id={bkmk.unmodifiable ? undefined : bkmk.id}
           target={newTabOpen ? "_blank" : "_self"}
           rel={newTabOpen ? "noreferrer" : undefined}
           class="full-row"
@@ -1361,6 +1359,8 @@
       {#if bkmk.url}
         <a
           href={bkmk.url}
+          data-web-preview
+          data-preview-bookmark-id={bkmk.unmodifiable ? undefined : bkmk.id}
           target={newTabOpen ? "_blank" : "_self"}
           rel={newTabOpen ? "noreferrer" : undefined}
           class:ctx={showMenu && currentBkmk === bkmk}

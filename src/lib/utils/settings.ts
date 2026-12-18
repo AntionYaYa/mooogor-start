@@ -30,6 +30,7 @@ export type UserSettings = {
   defaultBookmarkFolderId: string | null;
   lastBookmarkFolderId: string | null;
   newTabOpen: boolean;
+  webPreview: boolean;
   searchBookmarks: boolean;
   searchHistory: boolean;
   recordSearchKeywords: boolean;
@@ -48,6 +49,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   defaultBookmarkFolderId: null,
   lastBookmarkFolderId: null,
   newTabOpen: false,
+  webPreview: false,
   searchBookmarks: true,
   searchHistory: true,
   recordSearchKeywords: true,
@@ -143,6 +145,7 @@ export async function loadSettings(): Promise<UserSettings> {
       stored?.lastBookmarkFolderId,
     ),
     newTabOpen: stored?.newTabOpen ?? DEFAULT_SETTINGS.newTabOpen,
+    webPreview: stored?.webPreview === true,
     searchBookmarks:
       stored?.searchBookmarks ?? DEFAULT_SETTINGS.searchBookmarks,
     searchHistory: stored?.searchHistory ?? DEFAULT_SETTINGS.searchHistory,

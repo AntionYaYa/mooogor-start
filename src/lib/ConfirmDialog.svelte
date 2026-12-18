@@ -10,6 +10,7 @@
     description: string;
     confirmText?: string;
     cancelText?: string;
+    portalTarget?: HTMLElement | ShadowRoot;
     onclickClose: () => void;
     onConfirm: () => void | Promise<void>;
   }
@@ -19,6 +20,7 @@
     description,
     confirmText = t("nt_confirm"),
     cancelText = t("nt_cancel"),
+    portalTarget,
     onclickClose,
     onConfirm,
   }: Props = $props();
@@ -26,7 +28,7 @@
   let danger = $derived(confirmText === t("nt_delete"));
 </script>
 
-<Popup type="s" title="" hideHeader {onclickClose}>
+<Popup type="s" title="" hideHeader {onclickClose} {portalTarget}>
   <div class="message">
     <G full>
       <T type="l">{title}</T>

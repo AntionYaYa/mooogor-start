@@ -719,5 +719,83 @@
   },
   "nt_rating_action": {
     "message": "Leave a review"
+  },
+  "nt_web_preview_open": {
+    "message": "Open web preview"
+  },
+  "nt_web_preview_open_current_tab": {
+    "message": "Open in current tab"
+  },
+  "nt_web_preview_close": {
+    "message": "Close preview"
+  },
+  "nt_web_preview_loading": {
+    "message": "Loading…"
+  },
+  "nt_web_preview_unavailable": {
+    "message": "The preview is unavailable in this browser tab."
+  },
+  "nt_web_preview_permission": {
+    "message": "Site access was declined."
+  },
+  "nt_web_preview_rules_failed": {
+    "message": "Chrome could not apply the preview rules."
+  },
+  "nt_web_preview_timeout": {
+    "message": "The page took too long to load."
+  },
+  "nt_web_preview_blocked": {
+    "message": "Chrome blocked this page from being embedded."
+  },
+  "nt_web_preview_failed_title": {
+    "message": "Page preview unavailable"
+  },
+  "nt_web_preview_failed": {
+    "message": "The page could not load."
+  },
+  "nt_settings_web_preview": {
+    "message": "Web preview"
+  },
+  "nt_web_preview_request_access": {
+    "message": "This site blocks embedding. Allow access to this site to try again."
+  },
+  "nt_web_preview_grant_retry": {
+    "message": "Allow access and retry"
+  },
+  "nt_web_preview_open_failed": {
+    "message": "The browser could not open the page."
+  },
+  "nt_web_preview_copied": {
+    "message": "Link copied"
+  },
+  "nt_web_preview_copy_failed": {
+    "message": "Could not copy the link."
+  },
+  "nt_web_preview_incognito_failed": {
+    "message": "Chrome could not open an incognito window."
+  },
+  "nt_web_preview_update_bookmark": {
+    "message": "Update current bookmark"
+  },
+  "nt_web_preview_bookmark_updated": {
+    "message": "Bookmark updated"
+  },
+  "nt_web_preview_bookmark_failed": {
+    "message": "Could not update the bookmark."
+  },
+  "nt_web_preview_confirm_update_bookmark": {
+    "message": "Update the current bookmark to this address?"
+  },
+  "nt_web_preview_update_website": {
+    "message": "Update common website"
+  },
+  "nt_web_preview_website_updated": {
+    "message": "Common website updated"
+  },
+  "nt_web_preview_website_failed": {
+    "message": "Could not update the common website."
+  },
+  "nt_web_preview_confirm_update_website": {
+    "message": "Update this common website to the following address?"
   }
 }

@@ -1,5 +1,6 @@
 import type { WebSite } from "./database";
 import { getStoredConfigParts, updateStoredConfig } from "./configStorage";
+import { getDomainFromUrl } from "./utils";
 import {
   clearWebSiteScreenshots,
   deleteWebSiteScreenshot,
@@ -70,6 +71,18 @@ export async function updateWebSite(webSite: WebSite & { id: number }) {
   });
   notifyWebSitesUpdated();
   return result;
+}
+
+export async function updateWebSiteAddress(id: number, previousUrl: string, url: string) {
+  const domain = getDomainFromUrl(url);
+  await updateStoredConfig((config) => {
+    const site = config.websites.find((item) => item.id === id);
+    if (!site || new URL(site.url).href !== previousUrl) throw new Error("The common website changed");
+    site.url = url;
+    site.domain = domain;
+    site.updateAt = Date.now();
+  });
+  notifyWebSitesUpdated();
 }
 
 export async function deleteWebSite(id: number) {

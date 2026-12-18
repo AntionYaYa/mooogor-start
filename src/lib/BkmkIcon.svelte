@@ -38,11 +38,22 @@
     alt: string;
     size?: Size;
     folderIcon?: boolean;
+    trySiteFavicon?: boolean;
   }
-  let { imgUrl, size = "l", alt, folderIcon }: Props = $props();
+  let { imgUrl, size = "l", alt, folderIcon, trySiteFavicon = false }: Props = $props();
 
   let localSrc = $state<string | null>(null);
   let localResolved = $state(false);
+  let siteFaviconFailed = $state(false);
+
+  let siteFaviconSrc = $derived.by(() => {
+    if (!trySiteFavicon || !imgUrl) return undefined;
+    try {
+      return new URL("/favicon.ico", imgUrl).href;
+    } catch {
+      return undefined;
+    }
+  });
 
   let builtInSrc = $derived.by(() => {
     if (!imgUrl) return undefined;
@@ -68,6 +79,7 @@
   }
 
   $effect(() => {
+    siteFaviconFailed = false;
     if (folderIcon || !imgUrl) {
       localSrc = null;
       localResolved = false;
@@ -115,6 +127,8 @@
     {#if localResolved}
       {#if localSrc}
         <img src={localSrc} {alt} draggable="false" />
+      {:else if siteFaviconSrc && !siteFaviconFailed}
+        <img src={siteFaviconSrc} {alt} draggable="false" referrerpolicy="no-referrer" onerror={() => (siteFaviconFailed = true)} />
       {:else}
         <img src={getBrowserFavicon(imgUrl)} {alt} draggable="false" />
       {/if}

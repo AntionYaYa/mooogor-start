@@ -719,5 +719,83 @@
   },
   "nt_rating_action": {
     "message": "給好評"
+  },
+  "nt_web_preview_open": {
+    "message": "開啟網頁預覽"
+  },
+  "nt_web_preview_open_current_tab": {
+    "message": "目前分頁開啟"
+  },
+  "nt_web_preview_close": {
+    "message": "關閉預覽"
+  },
+  "nt_web_preview_loading": {
+    "message": "載入中"
+  },
+  "nt_web_preview_unavailable": {
+    "message": "目前的瀏覽器分頁無法使用網頁預覽。"
+  },
+  "nt_web_preview_permission": {
+    "message": "未取得此網站的存取權。"
+  },
+  "nt_web_preview_rules_failed": {
+    "message": "Chrome 未能套用預覽規則。"
+  },
+  "nt_web_preview_timeout": {
+    "message": "網頁載入逾時。"
+  },
+  "nt_web_preview_blocked": {
+    "message": "Chrome 拒絕在預覽中嵌入此網頁。"
+  },
+  "nt_web_preview_failed_title": {
+    "message": "無法預覽網頁"
+  },
+  "nt_web_preview_failed": {
+    "message": "網頁載入失敗。"
+  },
+  "nt_settings_web_preview": {
+    "message": "預覽網頁功能"
+  },
+  "nt_web_preview_request_access": {
+    "message": "此網站禁止嵌入。允許存取此網站後可再試一次。"
+  },
+  "nt_web_preview_grant_retry": {
+    "message": "授權並重試"
+  },
+  "nt_web_preview_open_failed": {
+    "message": "瀏覽器未能開啟網頁。"
+  },
+  "nt_web_preview_copied": {
+    "message": "連結已複製"
+  },
+  "nt_web_preview_copy_failed": {
+    "message": "複製連結失敗。"
+  },
+  "nt_web_preview_incognito_failed": {
+    "message": "Chrome 未能開啟無痕視窗。"
+  },
+  "nt_web_preview_update_bookmark": {
+    "message": "更新目前書籤"
+  },
+  "nt_web_preview_bookmark_updated": {
+    "message": "書籤已更新"
+  },
+  "nt_web_preview_bookmark_failed": {
+    "message": "更新書籤失敗。"
+  },
+  "nt_web_preview_confirm_update_bookmark": {
+    "message": "將目前書籤更新為以下網址？"
+  },
+  "nt_web_preview_update_website": {
+    "message": "更新常用網站"
+  },
+  "nt_web_preview_website_updated": {
+    "message": "常用網站已更新"
+  },
+  "nt_web_preview_website_failed": {
+    "message": "更新常用網站失敗。"
+  },
+  "nt_web_preview_confirm_update_website": {
+    "message": "將這筆常用網站更新到以下網址？"
   }
 }

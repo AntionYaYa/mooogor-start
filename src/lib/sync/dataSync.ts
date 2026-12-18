@@ -41,6 +41,7 @@ type SyncedSettings = Pick<
   UserSettings,
   | "defaultOpen"
   | "newTabOpen"
+  | "webPreview"
   | "searchBookmarks"
   | "searchHistory"
   | "recordSearchKeywords"
@@ -204,6 +205,7 @@ function selectSyncedSettings(value: unknown): Partial<SyncedSettings> {
   const booleanKeys: (keyof Pick<
     SyncedSettings,
     | "newTabOpen"
+    | "webPreview"
     | "searchBookmarks"
     | "searchHistory"
     | "recordSearchKeywords"
@@ -213,6 +215,7 @@ function selectSyncedSettings(value: unknown): Partial<SyncedSettings> {
     | "injectRelatedSearch"
   >)[] = [
     "newTabOpen",
+    "webPreview",
     "searchBookmarks",
     "searchHistory",
     "recordSearchKeywords",

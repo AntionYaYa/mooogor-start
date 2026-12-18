@@ -386,6 +386,10 @@
             if (!configReady) return;
             void refreshEngineConfig();
         });
+        const refreshBookmarkResults = () => {
+            if (searchBookmarksEnabled && inputValue) void searchInput(inputValue);
+        };
+        window.addEventListener("bookmarks-updated", refreshBookmarkResults);
         mounted = true;
         inputValue = backPageInitInputValue();
         void hydrateSearchStorage()
@@ -403,6 +407,7 @@
 
         return () => {
             if (focusFrame !== undefined) cancelAnimationFrame(focusFrame);
+            window.removeEventListener("bookmarks-updated", refreshBookmarkResults);
             unsubscribe();
         };
     });

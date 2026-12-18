@@ -100,6 +100,7 @@
         onResetAllData: () => void;
         onOpenTab: (tab: OpenTab) => void | Promise<void>;
         currentTabPinned?: boolean;
+        webPreviewAvailable?: boolean;
     }
     let {
         children,
@@ -116,6 +117,7 @@
         onResetAllData,
         onOpenTab,
         currentTabPinned = false,
+        webPreviewAvailable = false,
     }: Props = $props();
 
     const openPosBase = $derived([
@@ -1815,6 +1817,10 @@
         themeValue, false, undefined, undefined, t("nt_theme_" + userSettings.theme))}
     {@render temSwitchItem(t("nt_settings_new_tab_open"), effectiveNewTabOpenSwitch,
         onswitchNewTabOpen, lockNewTabOpenSwitch ? t("nt_settings_new_tab_tip") : undefined, lockNewTabOpenSwitch)}
+    {#if webPreviewAvailable}
+        {@render temSwitchItem(t("nt_settings_web_preview"), userSettings.webPreview,
+            (value) => onchangeUserSettings({ ...userSettings, webPreview: value }))}
+    {/if}
     {@render temSelectItem(t("nt_settings_language"), languageOptions, setLanguage)}
     {@render temEntranceItem(t("nt_settings_data_sync_switch"), () => openSettingPage("dataSync"),
         t(dataSyncEnabled ? "nt_settings_active" : "nt_settings_inactive"),

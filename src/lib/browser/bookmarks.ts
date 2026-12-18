@@ -21,6 +21,11 @@ export async function updateBookmark(
   return await browser.bookmarks.update(id, changes);
 }
 
+export function notifyBookmarksUpdated() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("bookmarks-updated"));
+}
+
 export async function deleteBookmark(id: string): Promise<void> {
   const bookmark = await getBookmark(id);
   if (!bookmark) return;
