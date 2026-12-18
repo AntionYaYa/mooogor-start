@@ -20,15 +20,19 @@
     tabId?: number;
     frameId?: number;
     documentId?: string;
-    retried: boolean;
+    retriedOrigins: Set<string>;
     ruleIds: number[];
+    historyLength: number;
   };
+
+  const MAX_RETRY_ORIGINS = 5;
 
   let { newTabOpen = false }: { newTabOpen?: boolean } = $props();
   const preferredDestination = $derived(newTabOpen ? "tab" : "current");
 
   let dialog: HTMLDialogElement;
   let previewPanel: HTMLDivElement;
+  let previewFrame = $state<HTMLIFrameElement>();
   let updateDialog = $state<HTMLDialogElement>();
   let target = $state<URL | null>(null);
   const siteOrigin = $derived(target?.origin);
@@ -51,6 +55,7 @@
   let copyFeedbackTimeout: ReturnType<typeof setTimeout> | undefined;
   let backTimeout: ReturnType<typeof setTimeout> | undefined;
   let previewHistory: string[] = [];
+  let useAddressHistory = false;
   let ruleUpdate = Promise.resolve();
   let pressedBackdrop = false;
 
@@ -60,7 +65,9 @@
     actionError = "";
     clearActionSuccess();
     savedLink = source ? { ...source, url: url.href } : undefined;
-    const current: Attempt = { url, retried: false, ruleIds: [] };
+    const current: Attempt = {
+      url, retriedOrigins: new Set(), ruleIds: [], historyLength: window.history.length,
+    };
     attempt = current;
     phase = "preparing";
     // Use native autofocus to place initial focus on the preview panel.
@@ -81,23 +88,30 @@
       const navigation = browser.webNavigation;
       navigation.onBeforeNavigate.addListener(onBeforeNavigate);
       navigation.onCommitted.addListener(onCommitted);
-      navigation.onCompleted.addListener(onCompleted);
+      navigation.onDOMContentLoaded.addListener(onFrameReady);
+      navigation.onCompleted.addListener(onFrameReady);
       navigation.onHistoryStateUpdated.addListener(onAddressChanged);
       navigation.onReferenceFragmentUpdated.addListener(onAddressChanged);
       navigation.onErrorOccurred.addListener(onNavigationError);
-      loadFrame(current);
+      resetPreviewHistory();
+      beginFrameLoad(current);
+      frameSrc = current.url.href;
     } catch {
       if (attempt === current) fail("nt_web_preview_unavailable");
     }
   }
 
-  function loadFrame(current: Attempt) {
-    resetPreviewHistory();
-    current.frameId = undefined;
+  function beginFrameLoad(current: Attempt) {
+    clearTimeout(timeout);
     current.documentId = undefined;
     phase = "loading";
-    frameSrc = current.url.href;
-    timeout = setTimeout(() => fail("nt_web_preview_timeout"), 20_000);
+    timeout = setTimeout(() => {
+      if (attempt !== current || phase !== "loading") return;
+      // A committed document can still be usable while a script or resource
+      // delays DOMContentLoaded. Let the browser finish loading it in view.
+      if (current.documentId) phase = "ready";
+      else fail("nt_web_preview_timeout");
+    }, 20_000);
   }
 
   function releaseRules(current: Attempt | undefined) {
@@ -113,12 +127,13 @@
     finishBack();
     if (attempt?.tabId !== undefined) {
       const navigation = browser.webNavigation;
-      navigation.onBeforeNavigate.removeListener(onBeforeNavigate);
-      navigation.onCommitted.removeListener(onCommitted);
-      navigation.onCompleted.removeListener(onCompleted);
-      navigation.onHistoryStateUpdated.removeListener(onAddressChanged);
-      navigation.onReferenceFragmentUpdated.removeListener(onAddressChanged);
-      navigation.onErrorOccurred.removeListener(onNavigationError);
+      navigation?.onBeforeNavigate.removeListener(onBeforeNavigate);
+      navigation?.onCommitted.removeListener(onCommitted);
+      navigation?.onDOMContentLoaded.removeListener(onFrameReady);
+      navigation?.onCompleted.removeListener(onFrameReady);
+      navigation?.onHistoryStateUpdated.removeListener(onAddressChanged);
+      navigation?.onReferenceFragmentUpdated.removeListener(onAddressChanged);
+      navigation?.onErrorOccurred.removeListener(onNavigationError);
     }
     releaseRules(attempt);
     attempt = undefined;
@@ -174,11 +189,13 @@
     return { origins: [`${url.protocol}//${url.hostname}/*`] };
   }
 
-  async function checkRetryPermission(current: Attempt) {
+  async function checkRetryPermission(current: Attempt, failedUrl: URL) {
     clearTimeout(timeout);
-    frameSrc = null;
-    current.frameId = undefined;
+    releaseRules(current);
+    current.documentId = undefined;
+    current.url = failedUrl;
     phase = "preparing";
+    showAddress(failedUrl);
     try {
       const granted = await browser.permissions.contains(permissionFor(current.url));
       if (attempt !== current) return;
@@ -207,19 +224,44 @@
   async function retryWithRules(current: Attempt) {
     const tabId = current.tabId;
     if (tabId === undefined) return;
-    current.retried = true;
+    current.retriedOrigins.add(current.url.origin);
     const install = ruleUpdate.then(async () => {
       if (attempt !== current) return;
       current.ruleIds = await installWebPreviewRules(tabId, current.url);
     });
     ruleUpdate = install.catch(() => {});
     await install;
-    if (attempt === current) loadFrame(current);
+    if (attempt === current) replaceFrameAddress(current, current.url);
+  }
+
+  function replaceFrameAddress(current: Attempt, url: URL) {
+    const frameWindow = previewFrame?.contentWindow;
+    if (!frameWindow) throw new Error("Preview frame is unavailable");
+    const sameDocument = phase === "ready" && current.documentId !== undefined &&
+      target?.href.split("#", 1)[0] === url.href.split("#", 1)[0];
+    if (sameDocument && target?.href === url.href) {
+      finishBack();
+      return;
+    }
+    current.url = url;
+    if (!sameDocument) beginFrameLoad(current);
+    // A GET in the existing frame preserves its earlier native history entries.
+    frameWindow.location.replace(url.href);
+    if (sameDocument) backTimeout = setTimeout(finishBack, 1500);
   }
 
   function onBeforeNavigate(details: Browser.webNavigation.WebNavigationBaseCallbackDetails) {
-    if (!attempt || phase !== "loading" || details.tabId !== attempt.tabId || details.parentFrameId !== 0) return;
-    if (details.url.split("#", 1)[0] === attempt.url.href.split("#", 1)[0]) attempt.frameId = details.frameId;
+    const current = attempt;
+    if (!current || (phase !== "loading" && phase !== "ready") ||
+        details.tabId !== current.tabId || details.parentFrameId !== 0) return;
+    if (current.frameId === undefined) {
+      if (details.url.split("#", 1)[0] !== current.url.href.split("#", 1)[0]) return;
+      current.frameId = details.frameId;
+    }
+    if (!isPreviewFrame(current, details)) return;
+    if (phase === "ready") current.retriedOrigins.clear();
+    current.documentId = undefined;
+    current.historyLength = window.history.length;
   }
 
   function isPreviewFrame(current: Attempt, details: Browser.webNavigation.WebNavigationBaseCallbackDetails) {
@@ -247,12 +289,25 @@
     finishBack();
     previewHistory = [];
     historyIndex = -1;
+    useAddressHistory = false;
   }
 
   function goBack() {
-    if (!canGoBack) return;
+    const current = attempt;
+    if (!canGoBack || !current) return;
     goingBack = true;
     historyIndex -= 1;
+    if (useAddressHistory) {
+      // A blocked navigation may have replaced an entry or truncated forward
+      // history. Reload the recorded address when native traversal is uncertain.
+      current.retriedOrigins.clear();
+      try {
+        replaceFrameAddress(current, new URL(previewHistory[historyIndex]));
+      } catch {
+        fail("nt_web_preview_failed");
+      }
+      return;
+    }
     // The tab's history includes its iframe. Bound traversal to entries seen in
     // this preview, so its back button cannot leave the new-tab page.
     window.history.back();
@@ -285,9 +340,14 @@
   }
 
   function onCommitted(details: Browser.webNavigation.WebNavigationTransitionCallbackDetails) {
-    if (!attempt || !isPreviewFrame(attempt, details)) return;
+    if (!attempt || !isPreviewFrame(attempt, details) ||
+        (phase !== "loading" && phase !== "ready")) return;
+    if (!parseWebPreviewUrl(details.url)) return;
     attempt.documentId = details.documentId;
     onAddressChanged(details);
+    // The embedding headers have been processed by the time the document
+    // commits, so there is no need to retain the rules for slow resources.
+    releaseRules(attempt);
   }
 
   function onAddressChanged(details: Browser.webNavigation.WebNavigationTransitionCallbackDetails) {
@@ -298,25 +358,34 @@
     showAddress(url);
   }
 
-  function onCompleted(details: Browser.webNavigation.WebNavigationFramedCallbackDetails) {
+  function onFrameReady(details: Browser.webNavigation.WebNavigationFramedCallbackDetails) {
     if (!attempt || !isPreviewFrame(attempt, details) || details.documentId !== attempt.documentId) return;
-    const url = parseWebPreviewUrl(details.url);
-    if (url) showAddress(url);
     if (phase !== "loading") return;
     clearTimeout(timeout);
     phase = "ready";
-    releaseRules(attempt);
   }
 
   function onNavigationError(details: Browser.webNavigation.WebNavigationFramedErrorCallbackDetails) {
     const current = attempt;
-    if (!current || !isPreviewFrame(current, details)) return;
+    if (!current || !isPreviewFrame(current, details) ||
+        (phase !== "loading" && phase !== "ready")) return;
     if (details.error === "net::ERR_ABORTED") return;
     const blocked = details.error === "net::ERR_BLOCKED_BY_RESPONSE";
     const failedUrl = parseWebPreviewUrl(details.url);
-    if (blocked && phase === "loading" && !current.retried &&
-        failedUrl?.origin === current.url.origin) {
-      void checkRetryPermission(current);
+    if (blocked && failedUrl && !current.retriedOrigins.has(failedUrl.origin) &&
+        current.retriedOrigins.size < MAX_RETRY_ORIGINS) {
+      // Chrome can create a history entry for a blocked navigation without
+      // reporting onCommitted. Its replacement should occupy that same entry.
+      if (historyIndex >= 0 && !goingBack && current.retriedOrigins.size === 0) {
+        const addedEntry = window.history.length > current.historyLength;
+        if (addedEntry || phase === "ready") {
+          if (!addedEntry) useAddressHistory = true;
+          previewHistory.length = historyIndex + 1;
+          previewHistory.push(failedUrl.href);
+          historyIndex += 1;
+        }
+      }
+      void checkRetryPermission(current, failedUrl);
       return;
     }
     if (failedUrl) showAddress(failedUrl);
@@ -500,6 +569,7 @@
     <div class="preview_body">
       {#if frameSrc}
         <iframe
+          bind:this={previewFrame}
           src={frameSrc}
           title={target?.hostname}
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"

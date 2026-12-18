@@ -17,7 +17,10 @@ export default defineConfig({
     version_name: `V${version}`,
     optional_permissions: [
       "bookmarks",
-      "history"
+      "history",
+      ...(browser !== 'firefox' && manifestVersion === 3
+        ? ['webNavigation'] as const
+        : []),
     ],
     optional_host_permissions: [
       "<all_urls>"
@@ -27,7 +30,7 @@ export default defineConfig({
       "favicon",
       "storage",
       ...(browser !== 'firefox' && manifestVersion === 3
-        ? ['declarativeNetRequestWithHostAccess', 'webNavigation'] as const
+        ? ['declarativeNetRequestWithHostAccess'] as const
         : []),
     ],
   }),

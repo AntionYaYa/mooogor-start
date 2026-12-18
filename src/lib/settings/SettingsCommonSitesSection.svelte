@@ -140,12 +140,11 @@
     .skeleton_shimmer::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, var(--c-card), transparent); animation: settings-shimmer 1.25s ease-in-out infinite; }
     @keyframes settings-shimmer { to { transform: translateX(100%); } }
     @media (prefers-reduced-motion: reduce) { .skeleton_shimmer::after { animation: none; } }
-    .common_list { display: flex; flex-direction: column; width: 100%; box-sizing: border-box; padding: var(--gap); gap: var(--gap); min-height: 44px; }
+    .common_list { display: flex; flex-direction: column; width: 100%; box-sizing: border-box; padding: var(--gap); gap: var(--gap); min-height: 44px; border-radius: var(--r1); }
     .common_list.drag { outline: var(--c-mask) 2px dashed; }
     .common_list:empty {
         min-height: 80px;
         border: 2px dashed var(--c-border);
-        border-radius: var(--r1);
     }
     .common_row { display: flex; align-items: center; width: 100%; box-sizing: border-box; border-radius: var(--r); background-color: var(--c-mask); }
     .common_selected { background-color: var(--c-mask1); }

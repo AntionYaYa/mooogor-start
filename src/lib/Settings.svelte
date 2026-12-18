@@ -101,6 +101,9 @@
         onOpenTab: (tab: OpenTab) => void | Promise<void>;
         currentTabPinned?: boolean;
         webPreviewAvailable?: boolean;
+        webPreviewEnabled?: boolean;
+        webPreviewPermissionPending?: boolean;
+        onWebPreviewChange: (value: boolean) => void;
     }
     let {
         children,
@@ -118,6 +121,9 @@
         onOpenTab,
         currentTabPinned = false,
         webPreviewAvailable = false,
+        webPreviewEnabled = false,
+        webPreviewPermissionPending = false,
+        onWebPreviewChange,
     }: Props = $props();
 
     const openPosBase = $derived([
@@ -1713,23 +1719,20 @@
 {/snippet}
 
 {#snippet temHeader()}
-    <Button
-        onclick={settingPage === "root" ? onClose : goBackSettingPage}
-        title={settingPage === "root" ? t("nt_settings_close") : undefined}
-    >
-        <G>
-            <Icon
-                name={settingPage === "root" ? "X" : "ChevronLeft"}
-                color="var(--c-text)"
-                opacity={0.6}
-            />
-        </G>
-    </Button>
+    {#if settingPage === "root"}
+        <span class="header_spacer" aria-hidden="true"></span>
+    {:else}
+        <Button onclick={goBackSettingPage}>
+            <G><Icon name="ChevronLeft" color="var(--c-text)" opacity={0.6} /></G>
+        </Button>
+    {/if}
     <div class="title_center">
         <T type="m" align="c" nowrap>{getSettingPageTitle()}</T>
     </div>
     {#if settingPage === "root"}
-        <span class="header_spacer" aria-hidden="true"></span>
+        <Button onclick={onClose} title={t("nt_settings_close")}>
+            <G><Icon name="X" color="var(--c-text)" opacity={0.6} /></G>
+        </Button>
     {:else if settingPage === "common" && currentCommonFolderId != null}
         <Button title={t("nt_edit")} disabled={commonSitesLoading} onclick={openHeaderGroupMenu}>
             <G><Icon name="SquarePen" color="var(--c-text)" opacity={0.6} /></G>
@@ -1818,8 +1821,8 @@
     {@render temSwitchItem(t("nt_settings_new_tab_open"), effectiveNewTabOpenSwitch,
         onswitchNewTabOpen, lockNewTabOpenSwitch ? t("nt_settings_new_tab_tip") : undefined, lockNewTabOpenSwitch)}
     {#if webPreviewAvailable}
-        {@render temSwitchItem(t("nt_settings_web_preview"), userSettings.webPreview,
-            (value) => onchangeUserSettings({ ...userSettings, webPreview: value }))}
+        {@render temSwitchItem(t("nt_settings_web_preview"), webPreviewEnabled,
+            onWebPreviewChange, undefined, webPreviewPermissionPending)}
     {/if}
     {@render temSelectItem(t("nt_settings_language"), languageOptions, setLanguage)}
     {@render temEntranceItem(t("nt_settings_data_sync_switch"), () => openSettingPage("dataSync"),
@@ -2180,10 +2183,13 @@
         flex-wrap: nowrap;
         padding: var(--gap);
         position: relative;
-        width: 290px;
+        box-sizing: border-box;
+        width: 300px;
+        min-height: calc(var(--newtab-header-height, 0px) - var(--gap) * 2);
+        flex: none;
     }
     .header_spacer {
-        flex: 0 0 calc(20px + var(--gap) * 2);
+        flex: 0 0 calc(20px + var(--gap) * 3);
     }
     .title_center {
         display: flex;

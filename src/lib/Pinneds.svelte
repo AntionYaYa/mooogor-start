@@ -1047,7 +1047,14 @@
   }
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  }
+  .frequent_section_body .grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr));
+    gap: var(--gap);
+  }
+  .frequent_section_body .grid .item {
+    min-width: 0;
+    padding: var(--gap);
   }
   .pinned_grid {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, max(160px, calc(100% / 6))), 1fr));

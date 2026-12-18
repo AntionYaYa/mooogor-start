@@ -1,4 +1,4 @@
-export type Permission = "bookmarks" | "history";
+export type Permission = "bookmarks" | "history" | "webNavigation";
 
 export async function hasPermission(permission: Permission): Promise<boolean> {
   return await browser.permissions.contains({

@@ -68,7 +68,9 @@
   let initialSettings = untrack(() => startupSettings);
   let showSetting = $state(false);
   const canOpenWebPreview = !import.meta.env.FIREFOX &&
-    typeof browser.declarativeNetRequest?.updateSessionRules === "function" && Boolean(browser.webNavigation);
+    typeof browser.declarativeNetRequest?.updateSessionRules === "function";
+  let webPreviewPermission = $state<boolean | undefined>();
+  let webPreviewPermissionRequesting = $state(false);
   let webPreview: WebPreview | undefined = $state();
   let allPinneds: WebSite[] = $state([]);
   let webSiteFolders: WebSiteFolder[] = $state([]);
@@ -111,6 +113,7 @@
       "config-fallback";
 
   let userSettings: UserSettings = $state(initialSettings ?? DEFAULT_SETTINGS);
+  const webPreviewEnabled = $derived(canOpenWebPreview && userSettings.webPreview && webPreviewPermission === true);
   let backgroundItems: BackgroundItem[] = $state(
     PRESET_BACKGROUNDS.map(cloneBackgroundItem),
   );
@@ -174,7 +177,7 @@
   }
 
   function openWebPreview(url: string, source?: WebPreviewSource): boolean {
-    if (!userSettings.webPreview || !webPreview) return false;
+    if (!webPreviewEnabled || !webPreview || !browser.webNavigation) return false;
     const target = parseWebPreviewUrl(url);
     if (!target) return false;
     webPreview.open(target, source);
@@ -182,7 +185,7 @@
   }
 
   function handlePreviewLink(event: MouseEvent) {
-    if (!userSettings.webPreview || event.defaultPrevented || event.button !== 0 ||
+    if (!webPreviewEnabled || event.defaultPrevented || event.button !== 0 ||
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const link = event.target instanceof Element
       ? event.target.closest<HTMLAnchorElement>("a[data-web-preview][href]") : null;
@@ -245,6 +248,32 @@
 
   onMount(() => {
     void initializePage();
+  });
+
+  onMount(() => {
+    if (!canOpenWebPreview) return;
+    let checkId = 0;
+    const refreshPermission = async () => {
+      const id = ++checkId;
+      try {
+        const granted = await hasPermission("webNavigation");
+        if (id === checkId) webPreviewPermission = granted;
+      } catch (error) {
+        if (id === checkId) webPreviewPermission = false;
+        console.warn(NEW_TAB_LOG_PREFIX, "web-preview:permission-check-failed", error);
+      }
+    };
+    const handlePermissionChange = (permissions: Browser.permissions.Permissions) => {
+      if (permissions.permissions?.includes("webNavigation")) void refreshPermission();
+    };
+    browser.permissions.onAdded.addListener(handlePermissionChange);
+    browser.permissions.onRemoved.addListener(handlePermissionChange);
+    void refreshPermission();
+    return () => {
+      checkId += 1;
+      browser.permissions.onAdded.removeListener(handlePermissionChange);
+      browser.permissions.onRemoved.removeListener(handlePermissionChange);
+    };
   });
 
   onMount(() => {
@@ -513,6 +542,30 @@
     await saveSettings(next);
     if (relatedSearchChanged) {
       await refreshRelatedSearchPanels();
+    }
+  }
+
+  async function setWebPreviewEnabled(enabled: boolean) {
+    if (!canOpenWebPreview || webPreviewPermissionRequesting) return;
+    webPreviewPermissionRequesting = true;
+    try {
+      if (enabled && !webPreviewPermission) {
+        // The optional permission must be requested directly from the switch click.
+        webPreviewPermission = await requestPermission("webNavigation");
+        if (!webPreviewPermission) return;
+      }
+      await handleUserSettingsChange({ ...userSettings, webPreview: enabled });
+      if (!enabled) {
+        // Allow the preview to unmount and remove its navigation listeners first.
+        await tick();
+        if (await browser.permissions.remove({ permissions: ["webNavigation"] })) {
+          webPreviewPermission = false;
+        }
+      }
+    } catch (error) {
+      console.warn(NEW_TAB_LOG_PREFIX, "web-preview:permission-change-failed", error);
+    } finally {
+      webPreviewPermissionRequesting = false;
     }
   }
 
@@ -937,7 +990,7 @@
 
 <svelte:window onclick={handlePreviewLink} />
 
-<main>
+<main style:--newtab-header-height={`${headerHeight}px`}>
     <Settings
       {showSetting}
       {userSettings}
@@ -946,6 +999,9 @@
       dataSyncEnabled={dataSyncState.enabled}
       {currentTabPinned}
       webPreviewAvailable={canOpenWebPreview}
+      {webPreviewEnabled}
+      webPreviewPermissionPending={webPreviewPermission === undefined || webPreviewPermissionRequesting}
+      onWebPreviewChange={setWebPreviewEnabled}
       onchangeUserSettings={handleUserSettingsChange}
       onchangeBackground={handleBackgroundConfigurationChange}
       onclickAbout={() => (showAbout = true)}
@@ -971,7 +1027,7 @@
     </Settings>
 </main>
 
-{#if canOpenWebPreview && userSettings.webPreview}
+{#if webPreviewEnabled}
   <WebPreview bind:this={webPreview} newTabOpen={effectiveNewTabOpen} />
 {/if}
 
@@ -982,7 +1038,6 @@
       class="page_scroll"
       class:search_only={userSettings.searchOnly}
       bind:this={scrollRoot}
-      style:--newtab-header-height={`${headerHeight}px`}
     >
       <div class="search_spacer">
         <button
@@ -1425,7 +1480,7 @@
     padding: 0;
     border: 0;
     background: none;
-    cursor: n-resize;
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 20V4M5 11l7-7 7 7' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M12 20V4M5 11l7-7 7 7' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 12 4, pointer;
     outline-offset: -2px;
   }
   .top {
