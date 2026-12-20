@@ -27,8 +27,9 @@ import { buildDefaultEngineCategories } from "../lib/config/engineCategories";
 import {
   deleteHistoryRange,
   deleteHistoryUrls,
-  getFrequentSites,
+  getCachedFrequentSites,
   getHistoryItems,
+  registerFrequentSitesCacheListeners,
   searchHistory,
 } from "../lib/browser/history";
 import enMessages from "@@/public/_locales/en/messages.json";
@@ -117,6 +118,7 @@ export default defineBackground(() => {
       void clearWebPreviewTabRules(tabId).catch(console.warn);
     });
   }
+  registerFrequentSitesCacheListeners();
   registerDataSyncListener();
   browser.runtime.onInstalled.addListener((details) => {
     const isFreshInstall = details.reason === "install";
@@ -175,7 +177,7 @@ export default defineBackground(() => {
       // returning a Promise directly from an onMessage listener.
       return true;
     }
-    if (type === "getFrequentSites") return getFrequentSites();
+    if (type === "getFrequentSites") return getCachedFrequentSites();
     if (type === "captureWebSiteScreenshot") {
       return captureWebSiteScreenshot(payload);
     }

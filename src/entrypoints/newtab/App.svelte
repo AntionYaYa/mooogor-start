@@ -278,14 +278,22 @@
 
   onMount(() => {
     const handleRuntimeMessage = (message: unknown) => {
-      if (
-        !message ||
-        typeof message !== "object" ||
-        (message as { type?: string }).type !== "dataSyncApplied"
-      ) {
-        return;
+      if (!message || typeof message !== "object") return;
+      const { type, historyPermissionRemoved } = message as {
+        type?: string;
+        historyPermissionRemoved?: boolean;
+      };
+      if (type === "dataSyncApplied") void initializePage();
+      if (type === "frequentSitesInvalidated") {
+        frequentSites = [];
+        if (historyPermissionRemoved) historyPermission = false;
+        if (historyPermission && selTab?.key === "0" && websitesState === "ready") {
+          scheduleFrequentSitesRefresh();
+        } else {
+          cancelFrequentSitesRefresh();
+          frequentSitesLoading = false;
+        }
       }
-      void initializePage();
     };
     browser.runtime.onMessage.addListener(handleRuntimeMessage);
     return () => browser.runtime.onMessage.removeListener(handleRuntimeMessage);

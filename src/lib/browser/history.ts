@@ -1,3 +1,5 @@
+import { hasPermission } from "./permissions";
+
 export type HistoryItem = Browser.history.HistoryItem;
 
 export interface FrequentSite {
@@ -13,6 +15,42 @@ export interface FrequentSitesOptions {
   days?: number;
   maxResults?: number;
   limit?: number;
+}
+
+const FREQUENT_SITES_CACHE_TTL = 30_000;
+let frequentSitesCache: { sites: FrequentSite[]; expiresAt: number } | undefined;
+let frequentSitesRequest: Promise<FrequentSite[]> | undefined;
+
+function clearFrequentSitesCache() {
+  frequentSitesCache = undefined;
+  frequentSitesRequest = undefined;
+}
+
+function invalidateFrequentSites(historyPermissionRemoved = false) {
+  clearFrequentSitesCache();
+  void browser.runtime.sendMessage({ type: "frequentSitesInvalidated", historyPermissionRemoved })
+    .catch(() => undefined);
+}
+
+function onHistoryRemoved() {
+  invalidateFrequentSites();
+}
+
+function ensureHistoryRemovalListener() {
+  const event = browser.history?.onVisitRemoved;
+  if (event && !event.hasListener(onHistoryRemoved)) event.addListener(onHistoryRemoved);
+}
+
+export function registerFrequentSitesCacheListeners() {
+  ensureHistoryRemovalListener();
+  browser.permissions.onAdded.addListener(({ permissions }) => {
+    if (permissions?.includes("history")) ensureHistoryRemovalListener();
+  });
+  browser.permissions.onRemoved.addListener(({ permissions }) => {
+    if (!permissions?.includes("history")) return;
+    invalidateFrequentSites(true);
+    browser.history?.onVisitRemoved.removeListener(onHistoryRemoved);
+  });
 }
 
 export interface HistoryRange {
@@ -152,15 +190,53 @@ export async function getFrequentSites(
     .slice(0, limit);
 }
 
+/** The background worker shares the default ranking across new-tab pages. */
+export async function getCachedFrequentSites(): Promise<FrequentSite[]> {
+  if (!await hasPermission("history")) {
+    clearFrequentSitesCache();
+    return [];
+  }
+  ensureHistoryRemovalListener();
+  if (frequentSitesCache && Date.now() < frequentSitesCache.expiresAt) {
+    return frequentSitesCache.sites;
+  }
+  if (frequentSitesRequest) return frequentSitesRequest;
+
+  const request = getFrequentSites().then(async (sites) => {
+    if (frequentSitesRequest !== request) return getCachedFrequentSites();
+    if (!await hasPermission("history")) {
+      clearFrequentSitesCache();
+      return [];
+    }
+    // Invalidation during the query or permission check must not restore
+    // removed history. Join a fresh request instead.
+    if (frequentSitesRequest !== request) return getCachedFrequentSites();
+    frequentSitesCache = { sites, expiresAt: Date.now() + FREQUENT_SITES_CACHE_TTL };
+    return sites;
+  }).finally(() => {
+    if (frequentSitesRequest === request) frequentSitesRequest = undefined;
+  });
+  frequentSitesRequest = request;
+  return request;
+}
+
 export async function deleteHistoryRange(
   range: Pick<HistoryRange, "startTime" | "endTime">,
 ): Promise<void> {
-  await browser.history.deleteRange({
-    startTime: range.startTime,
-    endTime: range.endTime,
-  });
+  try {
+    await browser.history.deleteRange({
+      startTime: range.startTime,
+      endTime: range.endTime,
+    });
+  } finally {
+    invalidateFrequentSites();
+  }
 }
 
 export async function deleteHistoryUrls(urls: string[]): Promise<void> {
-  await Promise.all(urls.map((url) => browser.history.deleteUrl({ url })));
+  try {
+    await Promise.all(urls.map((url) => browser.history.deleteUrl({ url })));
+  } finally {
+    invalidateFrequentSites();
+  }
 }
